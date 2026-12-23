@@ -12,11 +12,17 @@ MODEL = "gemini-3.5-flash-lite"
 client = genai.Client()
 
 
-# The shape of the answer we want: one text field called "rewrite"
+# Shape of the first answer: one bullet
 class Rewrite(BaseModel):
     rewrite: str
 
 
+# Shape of the second answer: a list of made-up claims
+class Flags(BaseModel):
+    flags: list[str]
+
+
+# Call 1: improve the bullet
 def rewrite_bullet(bullet, job):
     prompt = f"""Improve this resume bullet for the job.
 
@@ -49,8 +55,30 @@ Job: {job}"""
     return Rewrite.model_validate_json(response.text).rewrite
 
 
+# Call 2: find made-up claims
+def llm_check(original, rewrite):
+    prompt = f"""Compare the rewrite with the original resume bullet.
+List every claim in the rewrite that the original does not support.
+
+- Copy the exact words from the rewrite.
+- Look for new numbers, tools, results, qualities and bigger roles.
+- Rewording with the same meaning is fine. Do not list it.
+- If everything is supported, return an empty list.
+
+Original: {original}
+Rewrite: {rewrite}"""
+
+    response = client.models.generate_content(
+        model=MODEL,
+        contents=prompt,
+        config={
+            "response_mime_type": "application/json",
+            "response_json_schema": Flags.model_json_schema(),
+        },
+    )
+    return Flags.model_validate_json(response.text).flags
+
+
 if __name__ == "__main__":
-    print(rewrite_bullet(
-        "Trained 150+ students in Python, SQL, Excel, Power BI, Tableau and machine learning fundamentals.",
-        "Data analyst: SQL, Power BI, clear communication",
-    ))
+    original = "Created a to-do app with JavaScript."
+    print(llm_check(original, "Created and deployed a to-do app with JavaScript."))

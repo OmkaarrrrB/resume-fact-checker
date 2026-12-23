@@ -25,16 +25,21 @@ Tested on 24 examples: 12 with an invented fact and 12 honest rewrites.
 | Version | Invented facts caught | False alarms |
 |---|---|---|
 | Rules only | 9 of 12 | 2 of 12 |
+| LLM only | 12 of 12 | 0 of 12 |
 
-- **Missed:** claims in ordinary words, such as "deployed"
-- **Flagged by mistake:** harmless changes, such as "two" to "2"
+The rules missed claims in ordinary words, such as "deployed". The LLM caught them because it compares meaning, not just text.
+
+This is a small test set with short bullets, so the scores are only a rough guide.
 
 ## Run it
 
+    pip install google-genai
+    set GEMINI_API_KEY=your-key
     python evaluate.py
+
+This scores the LLM check. To score the rules, use `rule_check` in place of `llm_check` in `evaluate.py`.
 
 ## Next steps
 
-- [ ] Rewrite bullets with the Gemini API
-- [ ] Add an LLM check for claims the rules miss
-- [ ] Compare the results with rules only
+- [ ] Join the rewriter and the checks in one program
+- [ ] Test the checks on real LLM rewrites
